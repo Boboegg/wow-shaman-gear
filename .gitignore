@@ -1,0 +1,5 @@
+progress.md
+.qa/
+node_modules/
+.env
+docs/.DS_Store
