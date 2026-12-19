@@ -4,12 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#081426">
-  <title>薩滿裝備比較｜魔獸世界・永恆</title>
-  <meta name="description" content="輸入力量、智力、法傷、武器傷害和速度，快速比較增強、元素和恢復薩滿最多八件裝備。">
+  <title>60 級裝備比較｜魔獸世界・永恆</title>
+  <meta name="description" content="輸入力量、智力、法傷、武器傷害和速度，切換九職業與六十級專精，最多比較八件裝備。">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%230a1730' d='M0 0h40v40H0z'/%3E%3Cpath fill='%23f6ca74' d='M25 3 7 23h11l-3 14 19-22H22Z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css">
-  <script src="gear.js" defer></script>
-  <script src="app.js" defer></script>
+  <link rel="stylesheet" href="style.css?v=2">
+  <script src="gear.js?v=2" defer></script>
+  <script src="profiles.js?v=2" defer></script>
+  <script src="app.js?v=2" defer></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -29,106 +30,87 @@
 <header>
   <div class="wrap hero">
     <div class="kicker"><i></i>魔獸世界・永恆<i></i></div>
-    <h1>薩滿裝備比較</h1>
-    <nav aria-label="專精">
-      <button data-spec="enh" aria-pressed="true"><svg><use href="#axes"/></svg>增強</button>
-      <button data-spec="ele" aria-pressed="false"><svg><use href="#bolt"/></svg>元素</button>
-      <button data-spec="res" aria-pressed="false"><svg><use href="#drop"/></svg>恢復</button>
-    </nav>
+    <h1>60 級裝備比較</h1>
     <div class="tools">
       <button id="help"><svg><use href="#book"/></svg>說明</button>
-      <button id="settings"><svg><use href="#sliders"/></svg>天賦設定</button>
+      <a class="sim" id="sim" target="_blank" rel="noopener noreferrer" href="https://www.wowsims.com/forever/">WoWSims ↗</a>
     </div>
   </div>
 </header>
 <main class="wrap">
   <noscript>請先啟用 JavaScript 才能比較裝備。</noscript>
+  <div class="choice">
+    <select id="job" aria-label="職業"></select>
+    <nav id="specs" aria-label="專精"></nav>
+    <button id="build" class="link"></button>
+  </div>
   <div class="pair">
-    <section class="panel setup" aria-labelledby="inputtitle">
+    <section class="panel setup" aria-label="裝備輸入">
       <div class="heading">
-        <h2 id="inputtitle"><svg><use href="#bag"/></svg>裝備輸入</h2>
+        <div class="segments">
+          <button id="normal">一般裝備</button><button id="weapon">武器</button>
+        </div>
         <div class="actions">
           <button id="back" class="link" hidden><svg><use href="#undo"/></svg>復原</button>
           <button id="reset" class="link">清空</button>
+          <button id="add"><svg><use href="#plus"/></svg>新增裝備</button>
         </div>
       </div>
-      <div class="examples"><span>範例</span>
-        <button data-eg="simple">智力與法傷</button>
-        <button data-eg="strength">力量與智力</button>
-        <button data-eg="rings">三枚戒指</button>
-        <button data-eg="weapons">四把武器</button>
+      <p class="guideLine" id="hint"></p>
+      <div id="matrix"></div>
+      <div class="inputsFoot">
+        <button id="more" class="link" aria-expanded="false">＋ 其他屬性</button>
+        <button id="quick" class="link">文字速記</button>
+        <select id="example" aria-label="載入範例">
+          <option value="">載入範例</option>
+          <option value="simple">智力與法傷</option><option value="strength">力量與智力</option>
+          <option value="rings">三枚戒指</option><option value="weapons">四把武器</option>
+        </select>
       </div>
-      <div id="rows"></div>
-      <button id="add"><svg><use href="#plus"/></svg>新增裝備 <span id="count"></span></button>
-      <p id="pasteNote" role="status">可貼多行，每行一件。武器可填 80-120傷害 速度3.5</p>
+      <p id="notice" role="status"></p>
     </section>
-    <section class="panel results" aria-labelledby="resulttitle">
-      <div class="heading">
-        <h2 id="resulttitle"><svg><use href="#chart"/></svg>比較結果</h2>
-        <select id="mode" aria-label="比較指標"></select>
-      </div>
-      <div id="conclusion" role="status" aria-live="polite"></div>
-      <div id="ranks"></div>
-      <div id="notes"></div>
-    </section>
+    <aside>
+      <section class="panel results" aria-labelledby="resulttitle">
+        <div class="heading">
+          <h2 id="resulttitle"><svg><use href="#chart"/></svg>比較結果</h2>
+          <select id="mode" aria-label="比較指標"></select>
+        </div>
+        <div id="conclusion" role="status"></div>
+        <div id="ranks"></div>
+        <div id="notes"></div>
+      </section>
+      <section class="panel talent">
+        <div class="heading"><h2 id="profileTitle"></h2><button id="method" class="link">看算法</button></div>
+        <p id="effect"></p>
+        <label id="baseLine">卸下武器後的攻強 <input id="base" type="number" min="0" max="99999" inputmode="numeric" placeholder="0"></label>
+        <label id="castLine">每 10 秒閃電箭發數 <select id="casts" aria-label="每十秒閃電箭發數"></select></label>
+      </section>
+    </aside>
   </div>
   <section class="panel compare" aria-labelledby="tabletitle">
-    <div class="heading">
-      <h2 id="tabletitle"><svg><use href="#grid"/></svg>屬性明細</h2>
-      <span class="legend"><i></i>金色為該項最高值</span>
-    </div>
+    <div class="heading"><h2 id="tabletitle"><svg><use href="#grid"/></svg>屬性明細</h2>
+    <span class="legend"><i></i>金色為該項最高值</span></div>
     <div id="detail"></div>
   </section>
-  <footer><span id="saved">只在這台裝置保存輸入</span><button id="method" class="link">計算方式與資料來源</button></footer>
+  <footer><span id="saved">輸入只存於此瀏覽器</span><a href="https://forever-tool.com/zh-tw/classes/guides/" target="_blank" rel="noopener noreferrer">27 專精繁中指南 ↗</a></footer>
 </main>
-<template id="item">
-  <div class="entry">
-    <div class="field"><label></label><input autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="350">
-      <button class="remove"><svg><use href="#x"/></svg></button>
-    </div>
-    <div class="tags"></div>
-  </div>
-</template>
-<dialog id="preferences" aria-labelledby="optTitle">
-  <form id="options">
-    <div class="heading"><h2 id="optTitle">天賦設定</h2><button class="close" type="button" aria-label="關閉"><svg><use href="#x"/></svg></button></div>
-    <p>請按目前的天賦配點調整。每個專精分開保存。</p>
-    <label>心靈迅敏 · 智力轉攻強
-      <select id="dex"><option value="0">0 / 3　0%</option><option value="1">1 / 3　33%</option><option value="2">2 / 3　66%</option><option value="3">3 / 3　100%</option></select>
-    </label>
-    <label>思想迅捷 · 智力轉法傷及治療
-      <select id="quick"><option value="0">0 / 2　0%</option><option value="1">1 / 2　15%</option><option value="2">2 / 2　30%</option></select>
-    </label>
-    <label id="castSetting">每 10 秒施放幾發閃電箭
-      <input id="casts" type="number" required min="0" max="10" step="1" inputmode="numeric">
-    </label>
-    <label>卸下武器後的攻擊強度
-      <input id="base" type="number" required min="0" max="99999" step="1" inputmode="numeric">
-    </label>
-    <p>這項攻強只用來估算「普攻平均每擊」。填 0 時只算武器本身和附帶的屬性。</p>
-    <div class="dialogActions"><button type="button" id="defaults">還原預設值</button><button type="submit" class="primary">套用設定</button></div>
-  </form>
+<dialog id="paste" aria-labelledby="textTitle">
+  <div class="heading"><h2 id="textTitle">文字速記</h2><button class="close" aria-label="關閉"><svg><use href="#x"/></svg></button></div>
+  <p>每行一件，最多八件。套用後會替換表格，可按復原。</p>
+  <textarea id="raw" rows="6" aria-label="裝備文字" placeholder="5智 10法數&#10;10智&#10;或輸入 戰斧：80-120傷害 速度3.5 10力"></textarea>
+  <p id="error" role="alert"></p><button id="apply" class="primary">填入表格</button>
 </dialog>
 <dialog id="guide" aria-labelledby="guideTitle">
-  <div class="heading"><h2 id="guideTitle">裝備怎麼比？</h2><button class="close" aria-label="關閉"><svg><use href="#x"/></svg></button></div>
-  <p>每格一件，輸入屬性即可。想加名稱，在名稱後面打全形或半形冒號。也可以一次複製多行，從任一欄位開始貼上。</p>
-  <pre>5智 10法數
-戒指：7智 18法傷 2法穿
-長柄斧：80-120傷害 速度3.5 10力
-戰錘：31DPS 速度3.6 1%命中</pre>
-  <p>「法數、法術、法傷、SP」都當作同時加傷害和治療的法術能量。「治療」只填額外的治療效果。命中、暴擊、加速與精準請填百分比，1 代表 1%。回魔指每 5 秒恢復的魔力。</p>
-  <p>同時比較同一欄位的替換裝，其他裝備相同。整套比較請先加總每套的屬性，填在同一格。武器範例為示範數值。</p>
-  <h3>增強要力量還是智力？</h3>
-  <p>同樣點數，單體近戰優先力量。10 力量提供 20 攻強。兩個智力天賦都點滿時，10 智力提供 10 攻強、3 法術能量和 150 魔力，還有少量法術暴擊。元素也需要智力維持續航。</p>
-  <h3>計算方式</h3>
-  <ul>
-    <li>武器 DPS ＝（傷害下限＋上限）÷ 2 ÷ 速度。普攻秒傷 ＝ 武器 DPS ＋ 裝備攻強 ÷ 14。</li>
-    <li>普攻平均每擊 ＝（普攻秒傷 ＋ 其他攻強 ÷ 14）× 速度。換不同速度的武器時，記得在天賦設定填入卸下武器後的攻強。</li>
-    <li>閃電箭加成 ＝（法術能量 ＋ 自然傷害）× 0.714。增強預設採用 10 秒普攻加一發瞬發閃電箭，可調整發數。</li>
-    <li>治療波加成 ＝ 治療加成 × 0.857。治療鏈首跳 ＝ 治療加成 × 0.714。使用高等級法術係數。</li>
-  </ul>
-  <p>這些數字只估算輸入的裝備帶來的增量。假設都命中、無暴擊，未計法術基礎值、低階法術折減、命中上限、急速、護甲與抗性、風怒、其他技能、觸發特效、增益及套裝。不要用這些數字當作實戰總傷害或治療量。</p>
-  <h3>永恆版參考資料</h3>
+  <div class="heading"><h2 id="guideTitle">計算方式</h2><button class="close" aria-label="關閉"><svg><use href="#x"/></svg></button></div>
+  <div id="explain"></div>
+  <h3>怎麼輸入？</h3>
+  <p>一件裝備一欄，只填有的屬性，空白當 0。按 Enter 往下，Tab 往右。從試算表複製多格數字也能直接貼上。百分比填 1 代表 1%。數值請用物品原始屬性，攻強欄只填裝備直接給的攻強。</p>
+  <p>武器填傷害下限、上限及速度，或直接填 DPS。比較的是同部位單件替換。法術能量同時加傷害和治療，額外治療欄只填另外給的治療效果。</p>
+  <h3>實戰怎麼比？</h3>
+  <p>本頁只比較裝備增量，未模擬技能循環、暴擊、命中上限、武器觸發、風怒、套裝、目標抗性和團隊增益。不同指標可能選出不同裝備。</p>
+  <p>要試真實武器，可在 WoWSims 選 Upgrades → Combinations → Main Hand → Add items，每把點 Compare，再按 Find best combination。模擬器仍在測試，治療專精以規劃裝備為主。</p>
+  <h3>計算資料</h3>
+  <p class="sources"><a href="https://forever-tool.com/zh-tw/classes/guides/">各專精指南</a><a href="https://theforeverera.com/zh-tw/talents/shaman/ancestral-knowledge/">先祖知識</a><a href="https://theforeverera.com/zh-tw/talents/shaman/concussion/">震盪</a><a href="https://theforeverera.com/zh-tw/talents/shaman/purification/">淨化</a></p>
   <p class="sources"><a href="https://www.icy-veins.com/wow-forever/enhancement-shaman-melee-dps-pve-stat-priority">增強薩屬性</a><a href="https://www.icy-veins.com/wow-forever/elemental-shaman-ranged-dps-pve-stat-priority">元素薩屬性</a><a href="https://www.icy-veins.com/wow-forever/restoration-shaman-healer-pve-stat-priority">恢復薩屬性</a><a href="https://theforeverera.com/zh-tw/talents/shaman/mental-dexterity/">心靈迅敏</a><a href="https://theforeverera.com/zh-tw/talents/shaman/mental-quickness/">思想迅捷</a></p>
 </dialog>
 </body>

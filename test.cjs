@@ -53,3 +53,34 @@ test('八件同時比較、平手、空格及防誤判',()=>{
   assert.ok(compare(['30dps','29dps'],enh,'swing').issue);
   assert.ok(compare(['5智','10智'],enh,'dps').issue);
 });
+
+const builds=require('./docs/profiles.js');
+test('60 級參考配點與九職業數字表格',()=>{
+  assert.equal(Object.keys(builds.roster).length,9);
+  assert.equal(Object.keys(builds.index).length,27);
+  for(const b of Object.values(builds.index)){
+    assert.equal(b.points.split('/').reduce((sum,v)=>sum+Number(v),0),51);
+    assert.ok(builds.focus(b.id).every(k=>builds.labels[k]));
+    const x=builds.compare([{int:'5',sp:'10'},{str:'1',agi:'10'}],b.id,false,b.shaman?'mana':'rating');
+    assert.equal(x.valid.length,2);assert.ok(x.valid.every(item=>Number.isFinite(x.score(item))));
+  }
+  const x=builds.compare([{int:'10'},{str:'10'}],'enh',false,'ap');
+  assert.equal(x.best[0].i,1);
+  const v=x.all[0].values;
+  approx(v.ap,11);approx(v.sp,3.3);approx(v.mana,165);
+  approx(builds.compare([{sp:'10'},{int:'10'}],'ele',false,'bolt').all[0].values.bolt,7.497);
+  approx(builds.compare([{hp:'10'},{int:'10'}],'res',false,'wave').all[0].values.wave,9.427);
+});
+test('數字表格只計使用中的武器與正確欄位',()=>{
+  const rows=['80-120/3.5 10力','88-132/3.8 12智','32DPS 速度3.3 6力','70-98傷害 速度3 20法傷'].map(builds.fromText);
+  assert.equal(builds.compare(rows,'enh',true,'white').best[0].i,2);
+  assert.equal(builds.compare(rows,'enh',true,'swing',400).best[0].i,1);
+  assert.equal(builds.compare(rows,'enh',false,'white').all[0].values.dps,0);
+  for(const val of [{high:'50'},{int:'-5'},{speed:'0'},{low:'5',high:'12'},{hit:'108'},{speed:'2',high:'20',low:'14',dps:'22'}]){
+    assert.equal(builds.fromCells(val,true).ok,false);
+  }
+  assert.equal(builds.fromCells({name:'名稱'},true).empty,true);
+  const fire=builds.compare([{fire:'10'},{frost:'10'}],'fire',false,'rating');
+  approx(fire.score(fire.best[0]),9);
+  assert.equal(builds.compare([{fire:'10'},{frost:'10'}],'frost',false,'rating').best[0].i,1);
+});

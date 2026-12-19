@@ -6,9 +6,11 @@ const Gear = (() => {
     hp:'額外治療', nat:'自然傷害', fire:'火焰傷害', pierce:'法術穿透', mp5:'每 5 秒回魔',
     crit:'暴擊', hit:'命中', spellhit:'法術命中',spellcrit:'法術暴擊',meleecrit:'近戰暴擊',meleehit:'近戰命中',
     haste:'加速', exp:'降低閃躲招架', armor:'護甲', mana:'額外魔力',
+    frost:'冰霜傷害',arcane:'秘法傷害',shadow:'暗影傷害',holy:'神聖傷害',rap:'遠程攻擊強度',
+    defense:'防禦',dodge:'閃躲',parry:'招架',block:'格擋',blockvalue:'格擋值',bonusarmor:'護甲強化',
     dps:'武器 DPS', speed:'速度', low:'傷害下限', high:'傷害上限'
   };
-  const percent = ['hit','crit','haste','exp','spellhit','spellcrit','meleecrit','meleehit'];
+  const percent = ['hit','crit','haste','exp','spellhit','spellcrit','meleecrit','meleehit','dodge','parry','block'];
   const aliases = {
     str:'力量|力|str|strength', int:'智力|智|int|intellect', agi:'敏捷|敏|agi|agility',
     sta:'耐力|耐|體力|sta|stam', spi:'精神|精|spi|spirit', ap:'近戰攻擊強度|攻擊強度|攻擊力|攻強|攻强|ap|attack power',
@@ -20,6 +22,9 @@ const Gear = (() => {
     spellhit:'法術命中率|法術命中|法命|spellhit', spellcrit:'法術暴擊率|法術暴擊|法術爆擊|法術致命一擊|法爆|法暴|spellcrit',
     meleehit:'物理命中|近戰命中|物命|meleehit',meleecrit:'近戰暴擊|近戰爆擊|物理暴擊|物理爆擊|物爆|meleecrit',
     hit:'命中機率|命中率|命中|hit', haste:'急速|加速|施法速度|haste', exp:'降低閃躲招架|熟練|精準|exp|expertise',
+    frost:'冰霜傷害|冰傷',arcane:'秘法傷害|奧術傷害|秘法',shadow:'暗影傷害|暗傷',holy:'神聖傷害|神傷',
+    rap:'遠程攻擊強度|遠程攻強|rap',defense:'防禦|防禦技能',dodge:'閃躲|躲閃',parry:'招架',block:'格擋|格擋率',
+    blockvalue:'格擋值',bonusarmor:'護甲強化|額外護甲',
     armor:'護甲|護甲值|armor',mana:'魔力|法力|mana',dps:'每秒傷害|每秒傷害值|秒傷|武器dps|dps',
     speed:'攻擊速度|武器速度|攻速|速度|秒|速|speed'
   };
@@ -119,22 +124,24 @@ const Gear = (() => {
     nat:'自然傷害',fire:'火焰傷害',pierce:'法術穿透',armor:'護甲',mp5:'每 5 秒回魔'
   };
   function calc(item,options){
-    const s=item.st, ap=s.ap+2*s.str+s.int*[0,.33,.66,1][options.dex],
-      sp=s.sp+s.int*options.quick*.15, heal=sp+s.hp, mana=s.mana+15*s.int;
-    const bolt=(sp+s.nat)*.714, white=s.dps+ap/14, swing=s.speed?(white+options.base/14)*s.speed:null;
-    return {...s,ap,sp,heal,mana,bolt,white,swing,mix:10*white+bolt*options.casts,wave:heal*.857,chain:heal*.714};
+    const s=item.st, int=s.int*(1+(options.knowledge||0)*.02);
+    const ap=s.ap+2*s.str+int*[0,.33,.66,1][options.dex],
+      sp=s.sp+int*options.quick*.15, heal=sp+s.hp, mana=s.mana+15*int;
+    const healingFactor=1+(options.purify||0)*.02;
+    const bolt=(sp+s.nat)*.714*(1+.01*(options.concussion||0)), white=s.dps+ap/14, swing=s.speed?(white+options.base/14)*s.speed:null;
+    return {...s,effectiveInt:int,ap,sp,heal,mana,bolt,white,swing,mix:10*white+bolt*options.casts,wave:heal*.857*healingFactor,chain:heal*.714*healingFactor};
   }
   function compare(items,options,key){
     const all=items.map((val,i)=>{
-      const input=parse(val);
-      return {...input,i,values:calc(input,options)};
+      const input=typeof val==='string'?parse(val):val;
+      return {...input,i,values:options.evaluate?options.evaluate(input):calc(input,options)};
     });
     const valid=all.filter(x=>x.ok);
-    const issue = all.some(x=>x.errors.length)?'先修正標紅的輸入，再比較排名。':
+    const issue = all.some(x=>x.errors.length)?all.filter(x=>x.errors.length).map(x=>'ABCDEFGH'[x.i]+' 欄 '+x.errors[0]).join('。'):
       valid.length<2?'至少填入兩件裝備，就會顯示排名。':
       key==='swing'&&valid.some(x=>!x.st.speed)?'要比較平均每擊，請幫每把武器填速度。':
       key==='dps'&&valid.every(x=>!x.st.dps)?'請輸入每把武器的 DPS 或傷害範圍與速度。':
-      ['white','mix','dps'].includes(key)&&valid.some(x=>x.st.dps)&&valid.some(x=>!x.st.dps)?
+      (['white','mix','dps'].includes(key)||(key==='rating'&&options.weaponWeight))&&valid.some(x=>x.st.dps)&&valid.some(x=>!x.st.dps)?
       '請補齊每把武器的 DPS 或傷害與速度，才能一起比較。':'';
     const score=x=>Math.round(x.values[key]*100)/100;
     const ranked=issue?[]:valid.slice().sort((a,b)=>score(b)-score(a));
